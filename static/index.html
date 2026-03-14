@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>claude</title>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --surface: #111;
+  --border: #222;
+  --text: #ccc;
+  --dim: #555;
+  --prompt: #f97316;
+  --claude: #7dd3fc;
+  --tool: #a78bfa;
+  --err: #ef4444;
+  --green: #4ade80;
+  --sidebar-w: 240px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'JetBrains Mono', monospace;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+}
+
+/* Sidebar */
+.sb {
+  width: var(--sidebar-w);
+  height: 100%;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: transform 0.2s;
+  z-index: 100;
+}
+.sb-hd {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.sb-new {
+  background: none; border: 1px solid var(--border);
+  color: var(--dim); font-size: 14px; font-family: inherit;
+  width: 24px; height: 24px; border-radius: 4px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.sb-new:hover { color: var(--prompt); border-color: var(--prompt); }
+.sb-list {
+  flex: 1; overflow-y: auto; padding: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.sb-item {
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sb-item:hover { background: #1a1a1a; color: var(--text); }
+.sb-item.active { background: #1a1a1a; color: var(--prompt); }
+.sb-item .sb-x {
+  display: none;
+  background: none; border: none;
+  color: var(--dim); font-size: 12px; font-family: inherit;
+  cursor: pointer; padding: 0 2px;
+}
+.sb-item:hover .sb-x { display: inline; }
+.sb-item .sb-x:hover { color: var(--err); }
+.sb-foot {
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: #333;
+}
+
+/* Main */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+/* Top bar */
+.topbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  flex-shrink: 0;
+  background: var(--surface);
+}
+.menu-btn {
+  display: none; background: none; border: none;
+  color: var(--dim); font-size: 16px; font-family: inherit;
+  cursor: pointer;
+}
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #333; flex-shrink: 0;
+}
+.dot.on { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.topbar-name { color: var(--dim); }
+.topbar-dir { color: #333; margin-left: auto; }
+.dir-row {
+  display: flex; gap: 4px;
+  margin-left: 12px;
+}
+.dir-btn {
+  padding: 1px 5px; border-radius: 3px;
+  border: 1px solid transparent; background: none;
+  color: #333; font-size: 10px; font-family: inherit;
+  cursor: pointer;
+}
+.dir-btn:hover { color: var(--dim); }
+.dir-btn.active { color: var(--prompt); border-color: #333; }
+
+/* Terminal — single scrollable area with inline input */
+.term {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+  cursor: text;
+}
+.term:focus { outline: none; }
+
+/* Lines */
+.line { line-height: 1.65; word-wrap: break-word; white-space: pre-wrap; }
+.line-user { color: var(--text); }
+.line-user .pc { color: var(--prompt); font-weight: bold; }
+.line-claude { color: var(--claude); padding-left: 2ch; }
+.line-tool { color: var(--tool); padding-left: 2ch; font-size: 11px; }
+.line-err { color: var(--err); padding-left: 2ch; }
+.line-sep { border-bottom: 1px solid #1a1a1a; margin: 6px 0; }
+.line-thinking { color: var(--dim); padding-left: 2ch; }
+.line-thinking span { animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* Inline prompt input — lives inside .term */
+.inline-prompt {
+  display: flex;
+  align-items: center;
+  line-height: 1.65;
+}
+.inline-prompt .pc { color: var(--prompt); font-weight: bold; margin-right: 1ch; }
+.inline-prompt input {
+  flex: 1;
+  background: none; border: none; outline: none;
+  color: var(--text);
+  font-family: inherit; font-size: inherit;
+  caret-color: var(--prompt);
+  line-height: 1.65;
+  padding: 0;
+}
+.inline-prompt input::placeholder { color: #222; }
+.inline-prompt input:disabled { opacity: 0.4; }
+
+/* Empty state */
+.term-empty {
+  color: #222; font-size: 12px; padding: 0;
+}
+
+/* Overlay */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6); z-index: 99;
+}
+
+@media (max-width: 700px) {
+  .sb { position: fixed; left:0; top:0; bottom:0; transform: translateX(-100%); }
+  .sb.open { transform: translateX(0); }
+  .overlay.open { display: block; }
+  .menu-btn { display: inline; }
+}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSb()"></div>
+
+<aside class="sb" id="sidebar">
+  <div class="sb-hd">
+    <span>sessions</span>
+    <button class="sb-new" onclick="newSession()" title="new">+</button>
+  </div>
+  <div class="sb-list" id="sbList"></div>
+  <div class="sb-foot">claude-web v0.1</div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleSb()">&#9776;</button>
+    <div class="dot" id="dot"></div>
+    <span class="topbar-name" id="topName">claude</span>
+    <div class="dir-row" id="dirRow">
+      <button class="dir-btn active" data-dir="~" onclick="setDir(this)">~</button>
+      <button class="dir-btn" data-dir="~/code/Lean" onclick="setDir(this)">Lean</button>
+      <button class="dir-btn" data-dir="~/code/dashboard" onclick="setDir(this)">dashboard</button>
+      <button class="dir-btn" data-dir="~/code/claude-web" onclick="setDir(this)">claude-web</button>
+    </div>
+    <span class="topbar-dir" id="topDir"></span>
+  </div>
+
+  <div class="term" id="term" onclick="focusInput()">
+    <div class="term-empty" id="empty">$ create a new session to begin</div>
+  </div>
+</div>
+
+<script>
+const term = document.getElementById('term');
+const dot = document.getElementById('dot');
+const topName = document.getElementById('topName');
+const topDir = document.getElementById('topDir');
+const sbList = document.getElementById('sbList');
+const empty = document.getElementById('empty');
+
+let ws, busy = false, activeId = null, sessions = [];
+let curEl = null, curText = '';
+let promptEl = null; // the live inline input
+
+function focusInput() {
+  const inp = term.querySelector('.inline-prompt input');
+  if (inp) inp.focus();
+}
+
+function ensurePrompt() {
+  if (promptEl) return;
+  promptEl = document.createElement('div');
+  promptEl.className = 'inline-prompt';
+  promptEl.innerHTML = '<span class="pc">&gt;</span><input placeholder="" autocomplete="off" autocapitalize="off" spellcheck="false">';
+  term.appendChild(promptEl);
+  const inp = promptEl.querySelector('input');
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); send(); }
+  });
+  scrollEnd();
+  inp.focus();
+}
+
+function removePrompt() {
+  if (promptEl) { promptEl.remove(); promptEl = null; }
+}
+
+function disablePrompt() {
+  if (promptEl) {
+    const inp = promptEl.querySelector('input');
+    if (inp) inp.disabled = true;
+  }
+}
+
+function enablePrompt() {
+  if (promptEl) {
+    const inp = promptEl.querySelector('input');
+    if (inp) { inp.disabled = false; inp.focus(); }
+  }
+}
+
+function connect() {
+  const p = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${p}//${location.host}/ws`);
+  ws.onopen = () => { dot.classList.add('on'); ws.send(JSON.stringify({action:'list_sessions'})); };
+  ws.onclose = () => { dot.classList.remove('on'); setTimeout(connect, 2000); };
+  ws.onmessage = e => handle(JSON.parse(e.data));
+}
+
+function handle(m) {
+  if (m.type === 'sessions' || m.type === 'session_created') {
+    sessions = m.sessions || [];
+    renderSb();
+    if (m.type === 'session_created' && m.session_id) switchTo(m.session_id);
+    return;
+  }
+  if (m.type === 'history') {
+    if (m.session_id === activeId) {
+      clearTerm();
+      (m.history || []).forEach(h => {
+        if (h.role === 'user') addLine('user', h.text);
+        else if (h.role === 'tool') addLine('tool', h.text);
+        else addLine('claude', h.text);
+      });
+      ensurePrompt();
+      scrollEnd();
+    }
+    return;
+  }
+  if (m.session_id && m.session_id !== activeId) return;
+
+  if (m.type === 'start') {
+    curText = ''; curEl = null;
+    removePrompt();
+    addThinking();
+    return;
+  }
+  if (m.type === 'done') {
+    removeThinking();
+    addLine('sep');
+    curEl = null;
+    busy = false;
+    ensurePrompt();
+    return;
+  }
+  if (m.type === 'error') {
+    removeThinking();
+    addLine('err', m.content || 'error');
+    busy = false;
+    ensurePrompt();
+    return;
+  }
+  if (m.type === 'stream') {
+    try { streamEvent(JSON.parse(m.content)); } catch{}
+  }
+}
+
+function streamEvent(ev) {
+  if (ev.type === 'content_block_delta' && ev.delta && ev.delta.text) {
+    removeThinking();
+    curText += ev.delta.text;
+    if (!curEl) curEl = addLine('claude', '');
+    curEl.textContent = curText;
+    scrollEnd();
+  } else if (ev.type === 'content_block_start' && ev.content_block && ev.content_block.type === 'tool_use') {
+    removeThinking();
+    addLine('tool', '> ' + (ev.content_block.name || 'tool'));
+    addThinking();
+  } else if (ev.type === 'result' && ev.result) {
+    removeThinking();
+    if (!curEl) curEl = addLine('claude', '');
+    curEl.textContent = ev.result;
+    curText = ev.result;
+    scrollEnd();
+  }
+}
+
+function addLine(type, text) {
+  // Insert before the inline prompt if it exists
+  const el = document.createElement('div');
+  el.className = 'line line-' + type;
+  if (type === 'user') {
+    el.innerHTML = '<span class="pc">&gt; </span>' + escHtml(text);
+  } else if (type === 'sep') {
+    // separator
+  } else {
+    el.textContent = text || '';
+  }
+  if (promptEl) {
+    term.insertBefore(el, promptEl);
+  } else {
+    term.appendChild(el);
+  }
+  scrollEnd();
+  return el;
+}
+
+let thinkEl = null;
+function addThinking() {
+  if (thinkEl) return;
+  thinkEl = document.createElement('div');
+  thinkEl.className = 'line line-thinking';
+  thinkEl.innerHTML = '<span>...</span>';
+  if (promptEl) {
+    term.insertBefore(thinkEl, promptEl);
+  } else {
+    term.appendChild(thinkEl);
+  }
+  scrollEnd();
+}
+function removeThinking() {
+  if (thinkEl) { thinkEl.remove(); thinkEl = null; }
+}
+
+function clearTerm() {
+  removePrompt();
+  term.innerHTML = '';
+}
+
+function scrollEnd() {
+  requestAnimationFrame(() => term.scrollTop = term.scrollHeight);
+}
+
+function send() {
+  const inp = promptEl ? promptEl.querySelector('input') : null;
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text || busy || !ws || ws.readyState !== 1 || !activeId) return;
+
+  // Freeze the current prompt into a static line
+  inp.value = '';
+  removePrompt();
+  addLine('user', text);
+
+  const s = sessions.find(s => s.id === activeId);
+  if (s && s.name === 'New chat') {
+    const name = text.slice(0, 40) + (text.length > 40 ? '...' : '');
+    ws.send(JSON.stringify({action:'rename_session', session_id: activeId, name}));
+    s.name = name;
+    renderSb();
+    topName.textContent = name;
+  }
+
+  ws.send(JSON.stringify({action:'send', session_id: activeId, prompt: text}));
+  busy = true;
+}
+
+// Sessions
+function renderSb() {
+  sbList.innerHTML = '';
+  sessions.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'sb-item' + (s.id === activeId ? ' active' : '');
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = s.name;
+    nameSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;flex:1';
+    el.appendChild(nameSpan);
+    const x = document.createElement('button');
+    x.className = 'sb-x';
+    x.textContent = 'x';
+    x.onclick = (e) => { e.stopPropagation(); delSession(s.id); };
+    el.appendChild(x);
+    el.addEventListener('click', () => switchTo(s.id));
+    sbList.appendChild(el);
+  });
+}
+
+function switchTo(id) {
+  activeId = id;
+  const s = sessions.find(s => s.id === id);
+  empty.style.display = 'none';
+  topName.textContent = s ? s.name : 'claude';
+  topDir.textContent = s ? shortenDir(s.working_dir) : '';
+
+  if (s) {
+    document.querySelectorAll('.dir-btn').forEach(b => {
+      b.classList.toggle('active', resolveDir(b.dataset.dir) === s.working_dir);
+    });
+  }
+
+  clearTerm();
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({action:'get_history', session_id: id}));
+  }
+  renderSb();
+  closeSb();
+}
+
+function newSession() {
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({action:'new_session', name:'New chat', working_dir: resolveDir('~')}));
+}
+
+function delSession(id) {
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({action:'delete_session', session_id: id}));
+  if (activeId === id) {
+    activeId = null;
+    clearTerm();
+    empty.style.display = 'block';
+    term.appendChild(empty);
+    topName.textContent = 'claude';
+    topDir.textContent = '';
+  }
+}
+
+function setDir(btn) {
+  document.querySelectorAll('.dir-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const dir = resolveDir(btn.dataset.dir);
+  topDir.textContent = btn.dataset.dir;
+  if (activeId && ws && ws.readyState === 1)
+    ws.send(JSON.stringify({action:'set_working_dir', session_id: activeId, working_dir: dir}));
+}
+
+function resolveDir(d) { return d.replace(/^~/, '/home/saurabhj'); }
+function shortenDir(d) { return d.replace('/home/saurabhj', '~'); }
+function escHtml(s) { const d = document.createElement('span'); d.textContent = s; return d.innerHTML; }
+
+function toggleSb() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSb() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// Global key capture — any typing focuses the input
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.length === 1) {
+    const inp = term.querySelector('.inline-prompt input');
+    if (inp && !inp.disabled) {
+      inp.focus();
+    }
+  }
+});
+
+connect();
+</script>
+</body>
+</html>
