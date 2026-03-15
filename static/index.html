@@ -7,66 +7,100 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>claude</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
 :root {
-  --bg: #0a0a0a;
-  --surface: #111;
-  --border: #222;
-  --text: #ccc;
-  --dim: #555;
+  --bg: #09090b;
+  --surface: #111113;
+  --surface-2: #18181b;
+  --border: #27272a;
+  --border-subtle: #1c1c1f;
+  --text: #e4e4e7;
+  --text-secondary: #a1a1aa;
+  --dim: #52525b;
   --prompt: #f97316;
-  --claude: #7dd3fc;
-  --tool: #a78bfa;
-  --err: #ef4444;
+  --prompt-glow: rgba(249, 115, 22, 0.12);
+  --claude: #93c5fd;
+  --claude-dim: rgba(147, 197, 253, 0.08);
+  --tool: #c4b5fd;
+  --tool-dim: rgba(196, 181, 253, 0.08);
+  --err: #f87171;
+  --err-dim: rgba(248, 113, 113, 0.08);
   --green: #4ade80;
-  --sidebar-w: 240px;
+  --green-dim: rgba(74, 222, 128, 0.15);
+  --sidebar-w: 260px;
+  --radius: 12px;
+  --radius-sm: 8px;
 }
 * { margin:0; padding:0; box-sizing:border-box; }
 html, body { height:100%; overflow:hidden; }
 body {
-  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'JetBrains Mono', monospace;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
   font-size: 13px;
   background: var(--bg);
   color: var(--text);
   display: flex;
+  -webkit-font-smoothing: antialiased;
 }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--dim); }
 
 /* Sidebar */
 .sb {
   width: var(--sidebar-w);
   height: 100%;
   background: var(--surface);
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  transition: transform 0.2s;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 100;
 }
 .sb-hd {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
+  padding: 16px;
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--dim);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+}
+.sb-hd-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sb-logo {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, var(--prompt), #fb923c);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: white;
+}
+.sb-hd span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: -0.01em;
 }
 .sb-new {
   background: none; border: 1px solid var(--border);
-  color: var(--dim); font-size: 14px; font-family: inherit;
-  width: 24px; height: 24px; border-radius: 4px;
+  color: var(--dim); font-size: 16px; font-family: inherit;
+  width: 28px; height: 28px; border-radius: var(--radius-sm);
   cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
 }
-.sb-new:hover { color: var(--prompt); border-color: var(--prompt); }
+.sb-new:hover { color: var(--prompt); border-color: var(--prompt); background: var(--prompt-glow); }
 .sb-list {
-  flex: 1; overflow-y: auto; padding: 4px;
+  flex: 1; overflow-y: auto; padding: 8px;
   -webkit-overflow-scrolling: touch;
 }
 .sb-item {
-  padding: 6px 8px;
-  border-radius: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 12px;
   color: var(--dim);
@@ -76,112 +110,361 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  transition: all 0.15s;
+  margin-bottom: 2px;
 }
-.sb-item:hover { background: #1a1a1a; color: var(--text); }
-.sb-item.active { background: #1a1a1a; color: var(--prompt); }
+.sb-item:hover { background: var(--surface-2); color: var(--text-secondary); }
+.sb-item.active { background: var(--surface-2); color: var(--prompt); }
+.sb-item.running::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green-dim), 0 0 2px var(--green);
+  flex-shrink: 0;
+  animation: dot-pulse 2s ease-in-out infinite;
+  margin-right: 6px;
+}
 .sb-item .sb-x {
   display: none;
   background: none; border: none;
-  color: var(--dim); font-size: 12px; font-family: inherit;
-  cursor: pointer; padding: 0 2px;
+  color: var(--dim); font-size: 11px; font-family: inherit;
+  cursor: pointer; padding: 2px 4px; border-radius: 4px;
+  transition: all 0.15s;
 }
 .sb-item:hover .sb-x { display: inline; }
-.sb-item .sb-x:hover { color: var(--err); }
+.sb-item .sb-x:hover { color: var(--err); background: var(--err-dim); }
 .sb-foot {
-  padding: 8px 12px;
-  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-subtle);
   font-size: 10px;
-  color: #333;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
+.sb-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+.sb-dot.on { background: var(--green); box-shadow: 0 0 8px var(--green-dim), 0 0 2px var(--green); }
 
 /* Main */
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
 /* Top bar */
 .topbar {
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 12px;
   flex-shrink: 0;
   background: var(--surface);
+  min-height: 44px;
 }
 .menu-btn {
   display: none; background: none; border: none;
-  color: var(--dim); font-size: 16px; font-family: inherit;
-  cursor: pointer;
+  color: var(--text-secondary); font-size: 18px; font-family: inherit;
+  cursor: pointer; padding: 4px;
 }
 .dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: #333; flex-shrink: 0;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: transparent; flex-shrink: 0;
+  transition: all 0.3s;
 }
-.dot.on { background: var(--green); box-shadow: 0 0 4px var(--green); }
-.topbar-name { color: var(--dim); }
-.topbar-dir { color: #333; margin-left: auto; }
+.dot.running {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green-dim), 0 0 2px var(--green);
+  animation: dot-pulse 1.5s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.topbar-name {
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 13px;
+}
+.topbar-dir { color: var(--dim); margin-left: auto; font-size: 11px; }
+.refresh-btn {
+  background: none; border: none; color: var(--dim); font-size: 16px;
+  cursor: pointer; padding: 2px 6px; border-radius: 4px;
+}
+.refresh-btn:hover { color: var(--text); background: var(--surface-2); }
+.sb-usage {
+  padding: 8px 16px; font-size: 10px; color: var(--dim); display: none;
+  display: none; flex-direction: column; gap: 6px;
+}
+.sb-usage.visible { display: flex; }
+.sb-usage-label { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.sb-usage-bar { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.sb-usage-fill { height: 100%; border-radius: 2px; transition: width 0.3s; background: var(--green); }
+.sb-usage-fill.warn { background: #e8a838; }
+.sb-usage-fill.crit { background: #e05555; }
 .dir-row {
   display: flex; gap: 4px;
-  margin-left: 12px;
+  margin-left: auto;
 }
 .dir-btn {
-  padding: 1px 5px; border-radius: 3px;
+  padding: 4px 10px; border-radius: 6px;
   border: 1px solid transparent; background: none;
-  color: #333; font-size: 10px; font-family: inherit;
-  cursor: pointer;
+  color: var(--dim); font-size: 11px; font-family: inherit;
+  cursor: pointer; transition: all 0.15s;
+  font-weight: 500;
 }
-.dir-btn:hover { color: var(--dim); }
-.dir-btn.active { color: var(--prompt); border-color: #333; }
+.dir-btn:hover { color: var(--text-secondary); background: var(--surface-2); }
+.dir-btn.active { color: var(--prompt); border-color: rgba(249,115,22,0.25); background: var(--prompt-glow); }
 
-/* Terminal — single scrollable area with inline input */
+/* Terminal */
 .term {
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
   -webkit-overflow-scrolling: touch;
   cursor: text;
 }
 .term:focus { outline: none; }
 
 /* Lines */
-.line { line-height: 1.65; word-wrap: break-word; white-space: pre-wrap; }
-.line-user { color: var(--text); }
-.line-user .pc { color: var(--prompt); font-weight: bold; }
-.line-claude { color: var(--claude); padding-left: 2ch; }
-.line-tool { color: var(--tool); padding-left: 2ch; font-size: 11px; }
-.line-err { color: var(--err); padding-left: 2ch; }
-.line-sep { border-bottom: 1px solid #1a1a1a; margin: 6px 0; }
-.line-thinking { color: var(--dim); padding-left: 2ch; }
-.line-thinking span { animation: blink 1s infinite; }
-@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.line {
+  line-height: 1.7;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  padding: 1px 0;
+}
+.line-user {
+  color: var(--text);
+  padding: 4px 0;
+}
+.line-user .pc {
+  color: var(--prompt);
+  font-weight: 700;
+  text-shadow: 0 0 12px var(--prompt-glow);
+}
+.line-claude {
+  color: var(--text);
+  white-space: normal;
+}
+.line-thinking-text {
+  color: #555;
+  font-size: 11px;
+  font-style: italic;
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow-y: auto;
+  opacity: 0.6;
+}
+/* Markdown — terminal-style, no boxes */
+.line-claude p { margin: 0.3em 0; }
+.line-claude p:first-child { margin-top: 0; }
+.line-claude p:last-child { margin-bottom: 0; }
+.line-claude strong { color: #fff; font-weight: 700; }
+.line-claude em { color: var(--text-secondary); }
+.line-claude h1, .line-claude h2, .line-claude h3 {
+  color: #fff; font-weight: 700; margin: 0.5em 0 0.2em; font-size: 1em;
+}
+.line-claude ul, .line-claude ol { margin: 0.2em 0; padding-left: 3ch; }
+.line-claude li { margin: 0.1em 0; }
+.line-claude li::marker { color: var(--dim); }
+.line-claude code {
+  color: var(--claude); font-size: inherit;
+}
+.line-claude pre {
+  margin: 0.3em 0; overflow-x: auto;
+  border-left: 2px solid var(--dim); padding-left: 1.5ch;
+}
+.line-claude pre code {
+  color: var(--text-secondary); font-size: inherit; line-height: 1.4;
+}
+.line-claude a { color: var(--claude); }
+.line-claude blockquote {
+  border-left: 2px solid var(--dim); padding-left: 1ch;
+  color: var(--text-secondary); margin: 0.2em 0;
+}
+.line-claude table { border-collapse: collapse; margin: 0.3em 0; }
+.line-claude th, .line-claude td {
+  padding: 2px 1.5ch; text-align: left;
+}
+.line-claude th { color: #fff; font-weight: 700; }
+.line-claude hr { border: none; border-top: 1px solid var(--border); margin: 0.3em 0; }
 
-/* Inline prompt input — lives inside .term */
+.line-tool {
+  color: var(--tool);
+  font-size: 11px;
+  margin-left: 2ch;
+  padding: 3px 8px;
+  background: var(--tool-dim);
+  border-radius: 4px;
+  display: inline-block;
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+.tool-group {
+  margin: 4px 0;
+}
+.tool-group-header {
+  color: var(--tool);
+  font-size: 12px;
+  padding: 3px 8px;
+  background: var(--tool-dim);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  margin-left: 2ch;
+}
+.tool-group-header:hover {
+  background: rgba(196, 181, 253, 0.15);
+}
+.tool-group-arrow {
+  font-size: 9px;
+  color: var(--dim);
+  width: 1ch;
+}
+.tool-group-name {
+  font-weight: 600;
+}
+.tool-group-cmd {
+  color: var(--green);
+  font-weight: 400;
+  max-width: 50ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-group-body {
+  margin-left: 4ch;
+  overflow: hidden;
+  transition: max-height 0.15s ease;
+}
+.tool-group.collapsed .tool-group-body {
+  max-height: 0 !important;
+  overflow: hidden;
+}
+.tool-body-output {
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 2px 0;
+  border-left: 1px solid var(--border);
+  padding-left: 1ch;
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+.line-tool-cmd {
+  color: var(--green);
+  font-size: 12px;
+  margin-left: 4ch;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.line-tool-output {
+  color: var(--text-secondary);
+  font-size: 11px;
+  margin-left: 4ch;
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 2px 0;
+  border-left: 1px solid var(--border);
+  padding-left: 1ch;
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+.line-err {
+  color: var(--err);
+  margin-left: 2ch;
+  padding: 3px 8px;
+  background: var(--err-dim);
+  border-radius: 4px;
+}
+.line-sep {
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  margin: 12px 0;
+}
+.line-thinking {
+  color: var(--dim);
+  margin-left: 2ch;
+  padding-left: 1.5ch;
+  border-left: 2px solid var(--border);
+}
+.line-thinking span {
+  display: inline-flex;
+  gap: 3px;
+}
+.line-thinking span::after {
+  content: '...';
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* Inline prompt input */
 .inline-prompt {
   display: flex;
   align-items: center;
-  line-height: 1.65;
+  line-height: 1.7;
+  margin-top: 4px;
+  padding: 6px 0;
 }
-.inline-prompt .pc { color: var(--prompt); font-weight: bold; margin-right: 1ch; }
+.inline-prompt .pc {
+  color: var(--prompt);
+  font-weight: 700;
+  margin-right: 1ch;
+  text-shadow: 0 0 12px var(--prompt-glow);
+}
 .inline-prompt input {
   flex: 1;
   background: none; border: none; outline: none;
   color: var(--text);
   font-family: inherit; font-size: inherit;
   caret-color: var(--prompt);
-  line-height: 1.65;
+  line-height: 1.7;
   padding: 0;
 }
-.inline-prompt input::placeholder { color: #222; }
-.inline-prompt input:disabled { opacity: 0.4; }
+.inline-prompt input::placeholder { color: var(--border); }
+.inline-prompt input:disabled { opacity: 0.3; }
 
 /* Empty state */
 .term-empty {
-  color: #222; font-size: 12px; padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--dim);
+  font-size: 13px;
+  text-align: center;
+  padding: 2rem;
+}
+.term-empty-icon {
+  font-size: 32px;
+  opacity: 0.3;
+  margin-bottom: 4px;
+}
+.term-empty-hint {
+  font-size: 11px;
+  color: var(--border);
+  max-width: 220px;
+  line-height: 1.6;
 }
 
 /* Overlay */
 .overlay {
   display: none; position: fixed; inset: 0;
-  background: rgba(0,0,0,0.6); z-index: 99;
+  background: rgba(0,0,0,0.7); z-index: 99;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 @media (max-width: 700px) {
@@ -189,8 +472,54 @@ body {
   .sb.open { transform: translateX(0); }
   .overlay.open { display: block; }
   .menu-btn { display: inline; }
+  .dir-row { display: none; }
+  .topbar-dir { display: none; }
+  .topbar { padding: 8px 12px; }
+  .topbar-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .term { padding: 12px; font-size: 12px; }
 }
+.slash-menu {
+  position: absolute;
+  bottom: 100%;
+  left: 2ch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 100;
+  min-width: 200px;
+  padding: 4px 0;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+  display: none;
+}
+.slash-menu.open { display: block; }
+.slash-item {
+  padding: 6px 12px;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.slash-item:hover, .slash-item.active {
+  background: var(--tool-dim);
+  color: #fff;
+}
+.slash-item-cmd {
+  color: var(--claude);
+  font-weight: 600;
+}
+.slash-item-desc {
+  color: var(--dim);
+  font-size: 11px;
+}
+.inline-prompt { position: relative; }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/highlight.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build/styles/github-dark.min.css">
 </head>
 <body>
 
@@ -198,18 +527,23 @@ body {
 
 <aside class="sb" id="sidebar">
   <div class="sb-hd">
-    <span>sessions</span>
+    <div class="sb-hd-title">
+      <div class="sb-logo">C</div>
+      <span>sessions</span>
+    </div>
     <button class="sb-new" onclick="newSession()" title="new">+</button>
   </div>
   <div class="sb-list" id="sbList"></div>
-  <div class="sb-foot">claude-web v0.1</div>
+  <div class="sb-usage" id="sbUsage"></div>
+  <div class="sb-foot"><div class="sb-dot" id="sbDot"></div>claude-web v0.3</div>
 </aside>
 
 <div class="main">
   <div class="topbar">
     <button class="menu-btn" onclick="toggleSb()">&#9776;</button>
     <div class="dot" id="dot"></div>
-    <span class="topbar-name" id="topName">claude</span>
+    <span class="topbar-name" id="topName">claude</span><span style="color:#666;font-size:10px;margin-left:6px">v0.3.0</span>
+    <button class="refresh-btn" onclick="doRefresh()" title="refresh" style="margin-left:auto">&#8635;</button>
     <div class="dir-row" id="dirRow">
       <button class="dir-btn active" data-dir="~" onclick="setDir(this)">~</button>
       <button class="dir-btn" data-dir="~/code/Lean" onclick="setDir(this)">Lean</button>
@@ -220,13 +554,36 @@ body {
   </div>
 
   <div class="term" id="term" onclick="focusInput()">
-    <div class="term-empty" id="empty">$ create a new session to begin</div>
+    <div class="term-empty" id="empty">
+      <div class="term-empty-icon">&gt;_</div>
+      <div>create a new session to begin</div>
+      <div class="term-empty-hint">tap + in the sidebar or swipe right to get started</div>
+    </div>
   </div>
 </div>
 
 <script>
+// Configure marked for markdown rendering
+marked.setOptions({
+  breaks: true,
+  gfm: true,
+  highlight: function(code, lang) {
+    if (lang && hljs.getLanguage(lang)) {
+      return hljs.highlight(code, {language: lang}).value;
+    }
+    return hljs.highlightAuto(code).value;
+  }
+});
+function stripAnsi(s) {
+  return s.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
+}
+function renderMd(text) {
+  return marked.parse(stripAnsi(text));
+}
+
 const term = document.getElementById('term');
 const dot = document.getElementById('dot');
+const sbDot = document.getElementById('sbDot');
 const topName = document.getElementById('topName');
 const topDir = document.getElementById('topDir');
 const sbList = document.getElementById('sbList');
@@ -234,7 +591,29 @@ const empty = document.getElementById('empty');
 
 let ws, busy = false, activeId = null, sessions = [];
 let curEl = null, curText = '';
-let promptEl = null; // the live inline input
+let promptEl = null;
+let busySessions = new Set();
+
+// Slash commands — descriptions + default list, updated from init event
+const slashCmds = [
+  {cmd: '/compact', desc: 'Compact conversation context'},
+  {cmd: '/context', desc: 'Show context usage'},
+  {cmd: '/cost', desc: 'Show token costs'},
+  {cmd: '/review', desc: 'Review code changes'},
+  {cmd: '/security-review', desc: 'Security review of changes'},
+  {cmd: '/pr-comments', desc: 'Address PR comments'},
+  {cmd: '/release-notes', desc: 'Generate release notes'},
+  {cmd: '/simplify', desc: 'Simplify changed code'},
+  {cmd: '/debug', desc: 'Debug an issue'},
+  {cmd: '/init', desc: 'Initialize CLAUDE.md'},
+  {cmd: '/insights', desc: 'Show codebase insights'},
+  {cmd: '/batch', desc: 'Run prompt on multiple files'},
+  {cmd: '/loop', desc: 'Run on recurring interval'},
+  {cmd: '/claude-api', desc: 'Build with Claude API/SDK'},
+];
+let slashMenuEl = null;
+let slashActiveIdx = 0;
+let slashFiltered = [];
 
 function focusInput() {
   const inp = term.querySelector('.inline-prompt input');
@@ -246,13 +625,83 @@ function ensurePrompt() {
   promptEl = document.createElement('div');
   promptEl.className = 'inline-prompt';
   promptEl.innerHTML = '<span class="pc">&gt;</span><input placeholder="" autocomplete="off" autocapitalize="off" spellcheck="false">';
+
+  // Create slash menu
+  slashMenuEl = document.createElement('div');
+  slashMenuEl.className = 'slash-menu';
+  promptEl.appendChild(slashMenuEl);
+
   term.appendChild(promptEl);
   const inp = promptEl.querySelector('input');
+
   inp.addEventListener('keydown', e => {
+    if (slashMenuEl.classList.contains('open')) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        slashActiveIdx = Math.min(slashActiveIdx + 1, slashFiltered.length - 1);
+        renderSlashMenu();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        slashActiveIdx = Math.max(slashActiveIdx - 1, 0);
+        renderSlashMenu();
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        if (slashFiltered[slashActiveIdx]) {
+          inp.value = slashFiltered[slashActiveIdx].cmd + ' ';
+          closeSlashMenu();
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSlashMenu();
+      }
+      return;
+    }
     if (e.key === 'Enter') { e.preventDefault(); send(); }
   });
+
+  inp.addEventListener('input', () => {
+    const val = inp.value;
+    if (val.startsWith('/') && !val.includes(' ')) {
+      const query = val.slice(1).toLowerCase();
+      slashFiltered = slashCmds.filter(c => c.cmd.slice(1).includes(query));
+      slashActiveIdx = 0;
+      if (slashFiltered.length > 0) {
+        renderSlashMenu();
+        slashMenuEl.classList.add('open');
+      } else {
+        closeSlashMenu();
+      }
+    } else {
+      closeSlashMenu();
+    }
+  });
+
   scrollEnd();
   inp.focus();
+}
+
+function renderSlashMenu() {
+  slashMenuEl.innerHTML = '';
+  slashFiltered.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'slash-item' + (i === slashActiveIdx ? ' active' : '');
+    el.innerHTML = '<span class="slash-item-cmd">' + escHtml(c.cmd) + '</span><span class="slash-item-desc">' + escHtml(c.desc) + '</span>';
+    el.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const inp = promptEl.querySelector('input');
+      inp.value = c.cmd + ' ';
+      closeSlashMenu();
+      inp.focus();
+    });
+    slashMenuEl.appendChild(el);
+  });
+  // Scroll active item into view
+  const active = slashMenuEl.querySelector('.active');
+  if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+function closeSlashMenu() {
+  if (slashMenuEl) slashMenuEl.classList.remove('open');
 }
 
 function removePrompt() {
@@ -273,38 +722,124 @@ function enablePrompt() {
   }
 }
 
+function doRefresh() {
+  if (ws) { ws.onclose = null; ws.close(); }
+  const saved = activeId;
+  activeId = null;
+  connect();
+  // After reconnect, switchTo will be triggered by localStorage restore
+  if (saved) localStorage.setItem('claude-web-active', saved);
+}
+
 function connect() {
   const p = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${p}//${location.host}/ws`);
-  ws.onopen = () => { dot.classList.add('on'); ws.send(JSON.stringify({action:'list_sessions'})); };
-  ws.onclose = () => { dot.classList.remove('on'); setTimeout(connect, 2000); };
+  ws.onopen = () => { sbDot.classList.add('on'); ws.send(JSON.stringify({action:'list_sessions'})); ws.send(JSON.stringify({action:'get_usage'})); };
+  ws.onclose = () => { sbDot.classList.remove('on'); setTimeout(connect, 2000); };
   ws.onmessage = e => handle(JSON.parse(e.data));
 }
 
 function handle(m) {
   if (m.type === 'sessions' || m.type === 'session_created') {
     sessions = m.sessions || [];
+    // Restore running state from server
+    busySessions.clear();
+    sessions.forEach(s => { if (s.running) busySessions.add(s.id); });
+    updateActivityDot();
     renderSb();
     if (m.type === 'session_created' && m.session_id) switchTo(m.session_id);
+    else if (m.type === 'sessions' && !activeId) {
+      try {
+        const saved = localStorage.getItem('claude-web-active');
+        if (saved && sessions.find(s => s.id === saved)) switchTo(saved);
+      } catch{}
+    }
+    return;
+  }
+  if (m.type === 'usage') {
+    const el = document.getElementById('sbUsage');
+    const limits = m.limits || [];
+    if (limits.length === 0) { el.classList.remove('visible'); return; }
+    function fmtReset(ts, type) {
+      if (!ts) return '';
+      const d = new Date(ts * 1000);
+      const diff = ts - Math.floor(Date.now() / 1000);
+      const mins = Math.max(0, Math.round(diff / 60));
+      if (type === 'seven_day' || mins > 24 * 60) {
+        const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        const h = d.getHours(); const ampm = h >= 12 ? 'PM' : 'AM';
+        return `${days[d.getDay()]} ${h % 12 || 12}${ampm}`;
+      }
+      const hrs = Math.floor(mins / 60); const rm = mins % 60;
+      return hrs > 0 ? `${hrs}h ${rm}m` : `${mins}m`;
+    }
+    const typeNames = { five_hour: 'session', seven_day: 'weekly' };
+    // Ensure both session and weekly shown
+    const byType = {};
+    for (const lim of limits) byType[lim.rate_limit_type] = lim;
+    const order = ['five_hour', 'seven_day'];
+    let html = '';
+    for (const t of order) {
+      const lim = byType[t];
+      const label = typeNames[t] || t;
+      if (!lim) {
+        html += `<div class="sb-usage-label"><span>${label}</span><span>ok</span></div><div class="sb-usage-bar"><div class="sb-usage-fill" style="width:10%"></div></div>`;
+        continue;
+      }
+      const hasPct = lim.utilization != null;
+      const pct = hasPct ? Math.round(lim.utilization * 100) : null;
+      const resetStr = fmtReset(lim.resets_at, t);
+      const rightText = hasPct ? `${pct}% · ${resetStr}` : (resetStr ? `resets ${resetStr}` : 'ok');
+      const barPct = hasPct ? pct : 10;
+      const cls = (pct >= 90 || lim.status === 'rejected') ? 'crit' : pct >= 70 ? 'warn' : '';
+      html += `<div class="sb-usage-label"><span>${label}</span><span>${rightText}</span></div><div class="sb-usage-bar"><div class="sb-usage-fill ${cls}" style="width:${barPct}%"></div></div>`;
+    }
+    el.innerHTML = html;
+    el.classList.add('visible');
     return;
   }
   if (m.type === 'history') {
     if (m.session_id === activeId) {
       clearTerm();
+      let histToolGroup = null;
       (m.history || []).forEach(h => {
-        if (h.role === 'user') addLine('user', h.text);
-        else if (h.role === 'tool') addLine('tool', h.text);
-        else addLine('claude', h.text);
+        if (h.role === 'user') {
+          histToolGroup = null;
+          addLine('user', h.text);
+        } else if (h.role === 'tool') {
+          const parts = h.text.split('\n');
+          const name = parts[0].replace('⚡ ', '');
+          const cmd = parts[1] ? parts[1].replace(/^\$ /, '') : null;
+          histToolGroup = addToolGroup(name, cmd);
+        } else if (h.role === 'tool-output') {
+          if (histToolGroup) {
+            const outEl = document.createElement('div');
+            outEl.className = 'tool-body-output';
+            outEl.textContent = stripAnsi(h.text);
+            histToolGroup.body.appendChild(outEl);
+            histToolGroup = null;
+          } else {
+            addLine('tool-output', stripAnsi(h.text));
+          }
+        } else {
+          histToolGroup = null;
+          const el = addLine('claude', '');
+          el.innerHTML = renderMd(h.text);
+        }
       });
       ensurePrompt();
       scrollEnd();
     }
     return;
   }
+  if (m.type === 'start' && m.session_id) { busySessions.add(m.session_id); updateActivityDot(); updateSbRunning(m.session_id, true); }
+  if (m.type === 'done' && m.session_id) { busySessions.delete(m.session_id); updateActivityDot(); updateSbRunning(m.session_id, false); }
   if (m.session_id && m.session_id !== activeId) return;
 
   if (m.type === 'start') {
+    busy = true;
     curText = ''; curEl = null;
+    clearThinkingText();
     removePrompt();
     addThinking();
     return;
@@ -315,6 +850,7 @@ function handle(m) {
     curEl = null;
     busy = false;
     ensurePrompt();
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({action:'get_usage'}));
     return;
   }
   if (m.type === 'error') {
@@ -330,23 +866,122 @@ function handle(m) {
 }
 
 function streamEvent(ev) {
-  if (ev.type === 'content_block_delta' && ev.delta && ev.delta.text) {
+  // Claude CLI stream-json format:
+  // {type:"system", subtype:"init"} — session init
+  // {type:"assistant", message:{content:[{type:"thinking",...},{type:"tool_use",...},{type:"text",...}]}}
+  // {type:"user", message:{content:[{type:"tool_result",...}]}} — tool results
+  // {type:"result", result:"..."} — final result
+
+  if (ev.type === 'assistant' && ev.message && ev.message.content) {
     removeThinking();
-    curText += ev.delta.text;
-    if (!curEl) curEl = addLine('claude', '');
-    curEl.textContent = curText;
-    scrollEnd();
-  } else if (ev.type === 'content_block_start' && ev.content_block && ev.content_block.type === 'tool_use') {
-    removeThinking();
-    addLine('tool', '> ' + (ev.content_block.name || 'tool'));
-    addThinking();
+    for (const block of ev.message.content) {
+      if (block.type === 'thinking' && block.thinking) {
+        // Show thinking text
+        clearThinkingText();
+        thinkTextEl = addLine('thinking-text', '');
+        thinkTextEl.textContent = block.thinking.slice(-500); // last 500 chars
+        scrollEnd();
+      } else if (block.type === 'tool_use') {
+        clearThinkingText();
+        curEl = null; curText = '';
+        const input = block.input || {};
+        const toolName = block.name || 'tool';
+        const summary = input.command || input.pattern || input.file_path || input.prompt || input.description;
+        curToolGroup = addToolGroup(toolName, summary ? stripAnsi(summary) : null);
+        lastToolUse = { id: block.id, name: toolName, input };
+        addThinking();
+      } else if (block.type === 'text' && block.text) {
+        clearThinkingText();
+        curEl = addLine('claude', '');
+        curText = block.text;
+        curEl.innerHTML = renderMd(curText);
+        scrollEnd();
+      }
+    }
+  } else if (ev.type === 'user' && ev.message && ev.message.content) {
+    // Tool results
+    for (const block of ev.message.content) {
+      if (block.type === 'tool_result') {
+        removeThinking();
+        const content = typeof block.content === 'string' ? stripAnsi(block.content) : '';
+        if (content && curToolGroup) {
+          const lines = content.split('\n').filter(l => l.trim());
+          const maxLines = 15;
+          const truncated = lines.length > maxLines;
+          const preview = lines.slice(0, maxLines).join('\n') + (truncated ? '\n... (' + lines.length + ' lines total)' : '');
+          const outEl = document.createElement('div');
+          outEl.className = 'tool-body-output';
+          outEl.textContent = preview;
+          curToolGroup.body.appendChild(outEl);
+        } else if (content) {
+          addLine('tool-output', content);
+        }
+        lastToolUse = null;
+        curToolGroup = null;
+        addThinking(); // more work may follow
+      }
+    }
   } else if (ev.type === 'result' && ev.result) {
     removeThinking();
-    if (!curEl) curEl = addLine('claude', '');
-    curEl.textContent = ev.result;
-    curText = ev.result;
-    scrollEnd();
+    clearThinkingText();
+    // Only show result if we didn't already render the text from an assistant message
+    if (!curEl) {
+      curEl = addLine('claude', '');
+      curText = ev.result;
+      curEl.innerHTML = renderMd(curText);
+      scrollEnd();
+    }
   }
+  // Update slash commands from init event
+  if (ev.type === 'system' && ev.subtype === 'init' && ev.slash_commands) {
+    const existing = new Set(slashCmds.map(c => c.cmd));
+    ev.slash_commands.forEach(name => {
+      const cmd = '/' + name;
+      if (!existing.has(cmd)) {
+        slashCmds.push({cmd, desc: ''});
+      }
+    });
+  }
+}
+
+let thinkTextEl = null;
+let thinkTextContent = '';
+let lastToolUse = null;
+let curToolGroup = null;
+
+function addToolGroup(toolName, cmd) {
+  const wrap = document.createElement('div');
+  wrap.className = 'tool-group';
+
+  const header = document.createElement('div');
+  header.className = 'tool-group-header';
+  header.innerHTML = '<span class="tool-group-arrow">▼</span> <span class="tool-group-name">' + escHtml(toolName) + '</span>';
+  if (cmd) {
+    header.innerHTML += ' <span class="tool-group-cmd">$ ' + escHtml(cmd) + '</span>';
+  }
+
+  const body = document.createElement('div');
+  body.className = 'tool-group-body';
+
+  header.addEventListener('click', () => {
+    const collapsed = wrap.classList.toggle('collapsed');
+    header.querySelector('.tool-group-arrow').textContent = collapsed ? '▶' : '▼';
+  });
+
+  wrap.appendChild(header);
+  wrap.appendChild(body);
+
+  if (promptEl) {
+    term.insertBefore(wrap, promptEl);
+  } else {
+    term.appendChild(wrap);
+  }
+  scrollEnd();
+  return { wrap, body };
+}
+function clearThinkingText() {
+  if (thinkTextEl) { thinkTextEl.remove(); thinkTextEl = null; }
+  thinkTextContent = '';
 }
 
 function addLine(type, text) {
@@ -424,7 +1059,8 @@ function renderSb() {
   sbList.innerHTML = '';
   sessions.forEach(s => {
     const el = document.createElement('div');
-    el.className = 'sb-item' + (s.id === activeId ? ' active' : '');
+    el.className = 'sb-item' + (s.id === activeId ? ' active' : '') + (busySessions.has(s.id) ? ' running' : '');
+    el.dataset.id = s.id;
     const nameSpan = document.createElement('span');
     nameSpan.textContent = s.name;
     nameSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;flex:1';
@@ -439,8 +1075,14 @@ function renderSb() {
   });
 }
 
+function updateSbRunning(id, running) {
+  const el = sbList.querySelector(`[data-id="${id}"]`);
+  if (el) el.classList.toggle('running', running);
+}
+
 function switchTo(id) {
   activeId = id;
+  try { localStorage.setItem('claude-web-active', id); } catch{}
   const s = sessions.find(s => s.id === id);
   empty.style.display = 'none';
   topName.textContent = s ? s.name : 'claude';
@@ -453,6 +1095,7 @@ function switchTo(id) {
   }
 
   clearTerm();
+  updateActivityDot();
   if (ws && ws.readyState === 1) {
     ws.send(JSON.stringify({action:'get_history', session_id: id}));
   }
@@ -487,6 +1130,9 @@ function setDir(btn) {
     ws.send(JSON.stringify({action:'set_working_dir', session_id: activeId, working_dir: dir}));
 }
 
+function updateActivityDot() {
+  dot.classList.toggle('running', activeId && busySessions.has(activeId));
+}
 function resolveDir(d) { return d.replace(/^~/, '/home/saurabhj'); }
 function shortenDir(d) { return d.replace('/home/saurabhj', '~'); }
 function escHtml(s) { const d = document.createElement('span'); d.textContent = s; return d.innerHTML; }

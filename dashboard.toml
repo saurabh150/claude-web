@@ -1,0 +1,4 @@
+description = "Web-based terminal UI for Claude Code CLI with WebSocket streaming and persistent sessions"
+status = "Active"
+category = "Infra"
+tags = ["Rust", "Axum", "WebSocket"]
