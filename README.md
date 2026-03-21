@@ -26,7 +26,7 @@ Web-based terminal UI for [Claude Code](https://claude.ai/code) — use the Clau
 ### Install & Run
 
 ```bash
-git clone <repo-url> && cd claude-web
+git clone https://github.com/saurabh150/claude-web.git && cd claude-web
 cargo build --release
 ./target/release/claude-web
 ```
@@ -140,3 +140,7 @@ Sessions and chat history are stored in `~/.claude-web/`:
 └── history/
     └── <session-id>.json  # Per-session message history
 ```
+
+## License
+
+[MIT](LICENSE)
